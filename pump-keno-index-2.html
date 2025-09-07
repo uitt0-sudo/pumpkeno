@@ -1,0 +1,731 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Pump Keno — pump.fun</title>
+  <meta name="theme-color" content="#00FF9C" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    :root{
+      --pump-green:#00FF9C;
+      --pump-ink:#0a0f0d;
+      --pump-mint:#C8FFE6;
+      --sol-purple:#9b5cff;
+      --sol-teal:#14f195;
+    }
+    .glass{backdrop-filter: blur(10px);}
+    .grid-bg{
+      background-image:
+        linear-gradient(transparent 23px, rgba(255,255,255,.06) 24px),
+        linear-gradient(90deg, transparent 23px, rgba(255,255,255,.06) 24px);
+      background-size:24px 24px;
+    }
+    .pill{
+      background: radial-gradient(120% 140% at 70% 20%, #1aff9e 0%, #10ca7b 40%, #0aa260 65%, #07784a 100%);
+      box-shadow: 0 10px 30px rgba(20,241,149,.25), inset 0 0 18px rgba(255,255,255,.25);
+    }
+    .brand-gradient{background:linear-gradient(135deg,var(--sol-teal),var(--sol-purple));}
+    .btn{transition:transform .05s ease, box-shadow .2s ease;}
+    .btn:active{transform:translateY(1px)}
+    .shadow-pump{box-shadow:0 10px 30px rgba(20,241,149,.25)}
+    .number.selected{background:var(--pump-green); color:#052314; border-color:transparent}
+    .number:hover{transform:translateY(-2px)}
+    .ticker{animation: pulse 2s infinite}
+    @keyframes pulse{0%,100%{opacity:1}50%{opacity:.6}}
+    .spin{animation:spin 10s linear infinite}
+    @keyframes spin{to{transform:rotate(360deg)}}
+    .link{color:var(--pump-mint)} .link:hover{color:var(--pump-green)}
+  </style>
+</head>
+<body class="bg-[var(--pump-ink)] text-white selection:bg-[var(--pump-green)] selection:text-[var(--pump-ink)]">
+  <!-- Header -->
+  <header class="sticky top-0 z-40 bg-[var(--pump-ink)]/70 glass border-b border-white/5">
+    <div class="max-w-7xl mx-auto px-4 py-4 flex items-center gap-4">
+      <a href="#home" class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-full pill"></div>
+        <div>
+          <div class="text-lg font-extrabold tracking-tight">Pump Keno</div>
+          <div class="text-xs text-white/60">on pump.fun</div>
+        </div>
+      </a>
+      <nav class="ml-auto hidden md:flex items-center gap-6 text-sm">
+        <a href="#play" class="hover:text-[var(--pump-green)]">Play</a>
+        <a href="#draws" class="hover:text-[var(--pump-green)]">Draws</a>
+        <a href="#leaderboard" class="hover:text-[var(--pump-green)]">Leaderboard</a>
+        <a href="#how" class="hover:text-[var(--pump-green)]">How</a>
+        <a href="#verify" class="hover:text-[var(--pump-green)]">Verify</a>
+        <a href="#support" class="hover:text-[var(--pump-green)]">Support</a>
+        <a href="#terms" class="hover:text-[var(--pump-green)]">Terms</a>
+      </nav>
+      <div class="ml-3 flex items-center gap-3">
+        <div id="balanceBox" class="hidden md:block text-sm text-white/80"></div>
+        <button id="connectBtn" class="btn px-4 py-2 rounded-xl bg-[var(--pump-green)] text-[var(--pump-ink)] font-semibold shadow-pump">Connect</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Hero -->
+  <section id="home" class="relative overflow-hidden">
+    <div class="absolute inset-0 opacity-20 brand-gradient blur-3xl"></div>
+    <div class="max-w-7xl mx-auto px-4 py-12 md:py-16 grid md:grid-cols-2 gap-10 items-center">
+      <div>
+        <h1 class="text-4xl md:text-5xl font-extrabold leading-tight">
+          Pick. Match. <span class="text-[var(--pump-green)]">Pump.</span>
+        </h1>
+        <p class="mt-4 text-white/70 max-w-xl">
+          Keno built for the trenches — crisp UI, 10‑minute cadence, dynamic fees, instant receipts, and client‑side verification.
+        </p>
+
+        <div class="mt-6 grid md:grid-cols-4 gap-4">
+          <div class="p-4 rounded-2xl bg-white/5 border border-white/10">
+            <div class="text-sm text-white/60">Next Draw In</div>
+            <div id="countdown" class="text-2xl font-bold">--:--</div>
+          </div>
+          <div class="p-4 rounded-2xl bg-white/5 border border-white/10">
+            <div class="text-sm text-white/60">Draw ID</div>
+            <div id="drawId" class="text-2xl font-bold">--</div>
+            <button id="copyDrawId" class="mt-2 text-xs link">Copy</button>
+          </div>
+          <div class="p-4 rounded-2xl bg-white/5 border border-white/10">
+            <div class="text-sm text-white/60">Dynamic Fee</div>
+            <div id="feeNow" class="text-2xl font-bold ticker">--%</div>
+            <canvas id="feeChart" class="mt-2 w-full h-8"></canvas>
+          </div>
+          <a href="#play" class="p-4 rounded-2xl bg-[var(--pump-green)] text-[var(--pump-ink)] font-bold text-center grid place-items-center shadow-pump btn">Enter</a>
+        </div>
+      </div>
+
+      <div class="grid place-items-center">
+        <div class="relative w-64 h-64 md:w-80 md:h-80 rounded-full pill grid-bg flex items-center justify-center shadow-pump">
+          <div class="absolute inset-6 rounded-full border-2 border-white/20"></div>
+          <div class="absolute -inset-3 rounded-full border border-[var(--pump-green)]/20 spin"></div>
+          <div class="text-center">
+            <div class="text-sm uppercase tracking-widest text-white/60">Keno</div>
+            <div class="text-5xl font-black">🎱</div>
+            <div class="mt-2 text-white/70">80 numbers • pick up to 10</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Quick Actions -->
+  <section class="max-w-7xl mx-auto px-4 -mt-6 pb-4">
+    <div class="grid md:grid-cols-4 gap-3 text-sm">
+      <button id="qaLucky" class="btn px-4 py-3 rounded-xl bg-white/5 border border-white/10 hover:border-[var(--pump-green)]">🎲 Lucky Pick</button>
+      <button id="qaRepeater" class="btn px-4 py-3 rounded-xl bg-white/5 border border-white/10 hover:border-[var(--pump-green)]">⤴️ Repeat Last</button>
+      <button id="qaOdds" class="btn px-4 py-3 rounded-xl bg-white/5 border border-white/10 hover:border-[var(--pump-green)]">📊 Odds</button>
+      <button id="qaSettings" class="btn px-4 py-3 rounded-xl bg-white/5 border border-white/10 hover:border-[var(--pump-green)]">⚙️ Settings</button>
+    </div>
+  </section>
+
+  <!-- Play Area -->
+  <section id="play" class="max-w-7xl mx-auto px-4 py-10">
+    <div class="grid lg:grid-cols-3 gap-6">
+      <!-- Number Board -->
+      <div class="lg:col-span-2 p-5 rounded-2xl bg-white/5 border border-white/10">
+        <div class="flex items-center justify-between mb-4">
+          <h2 class="text-xl font-bold">Select your numbers</h2>
+          <div class="text-sm text-white/60"><span id="selectedCount">0</span>/10 selected</div>
+        </div>
+        <div id="board" class="grid grid-cols-10 gap-2"></div>
+
+        <div class="mt-5 flex flex-wrap items-center gap-3">
+          <button id="random5" class="btn px-3 py-2 rounded-lg bg-white/10 border border-white/15">Random 5</button>
+          <button id="random10" class="btn px-3 py-2 rounded-lg bg-white/10 border border-white/15">Random 10</button>
+          <button id="clear" class="btn px-3 py-2 rounded-lg bg-white/10 border border-white/15">Clear</button>
+          <button id="patternCorners" class="btn px-3 py-2 rounded-lg bg-white/10 border border-white/15">Corners</button>
+          <button id="patternSevens" class="btn px-3 py-2 rounded-lg bg-white/10 border border-white/15">Lucky 7s</button>
+        </div>
+      </div>
+
+      <!-- Ticket Panel -->
+      <div class="p-5 rounded-2xl bg-white/5 border border-white/10">
+        <h3 class="text-xl font-bold mb-4">Ticket</h3>
+        <div class="space-y-4">
+          <div>
+            <label class="text-sm text-white/60">Wager (SOL)</label>
+            <div class="mt-2 flex items-center gap-2">
+              <input id="wager" type="number" min="0.01" step="0.01" value="0.10" class="w-full px-3 py-2 rounded-lg bg-white/10 border border-white/15 outline-none">
+              <button id="maxBtn" class="btn px-3 py-2 rounded-lg bg-[var(--pump-green)] text-[var(--pump-ink)] font-semibold">Max</button>
+            </div>
+          </div>
+
+          <div class="p-3 rounded-xl bg-[var(--pump-ink)]/60 border border-white/10">
+            <div class="flex items-center justify-between">
+              <span class="text-sm text-white/60">Current dynamic fee</span>
+              <span id="feeLabel" class="font-semibold">--%</span>
+            </div>
+            <div class="flex items-center justify-between mt-1 text-sm text-white/60">
+              <span>Estimated fee (SOL)</span>
+              <span id="feeValue">--</span>
+            </div>
+          </div>
+
+          <div>
+            <label class="text-sm text-white/60">Payout preview</label>
+            <div id="payoutBox" class="mt-2 p-3 rounded-xl bg-white/5 border border-white/10 text-sm space-y-1"></div>
+          </div>
+
+          <button id="buyBtn" class="btn w-full py-3 rounded-xl bg-[var(--pump-green)] text-[var(--pump-ink)] font-extrabold shadow-pump">Buy Ticket</button>
+          <div class="text-xs text-white/50">Draw executes every 10 minutes. Tickets lock at T-30s.</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Recent Draws & My Tickets -->
+  <section id="draws" class="max-w-7xl mx-auto px-4 pb-12">
+    <div class="grid lg:grid-cols-2 gap-6">
+      <div class="p-5 rounded-2xl bg-white/5 border border-white/10">
+        <div class="flex items-center justify-between mb-3">
+          <h3 class="text-xl font-bold">Recent draws</h3>
+          <button id="refreshDraws" class="btn px-3 py-1.5 rounded-lg bg-white/10 border border-white/15 text-xs">Refresh</button>
+        </div>
+        <div id="recentDraws" class="space-y-3"></div>
+      </div>
+      <div class="p-5 rounded-2xl bg-white/5 border border-white/10">
+        <div class="flex items-center justify-between mb-3">
+          <h3 class="text-xl font-bold">My tickets</h3>
+          <div class="flex gap-2 text-xs">
+            <button id="filterAll" class="btn px-3 py-1.5 rounded-lg bg-white/10 border border-white/15">All</button>
+            <button id="filterWon" class="btn px-3 py-1.5 rounded-lg bg-white/10 border border-white/15">Won</button>
+            <button id="filterPending" class="btn px-3 py-1.5 rounded-lg bg-white/10 border border-white/15">Pending</button>
+          </div>
+        </div>
+        <div id="myTickets" class="space-y-3"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Leaderboard -->
+  <section id="leaderboard" class="max-w-7xl mx-auto px-4 pb-12">
+    <div class="p-5 rounded-2xl bg-white/5 border border-white/10">
+      <h3 class="text-xl font-bold mb-3">Leaderboard</h3>
+      <div id="lb" class="grid md:grid-cols-3 gap-3"></div>
+    </div>
+  </section>
+
+  <!-- How it works -->
+  <section id="how" class="max-w-7xl mx-auto px-4 pb-12">
+    <div class="p-5 rounded-2xl bg-white/5 border border-white/10">
+      <h3 class="text-xl font-bold mb-3">How it works</h3>
+      <ol class="list-decimal ml-5 space-y-2 text-white/80">
+        <li>Every 10 minutes, a draw ID advances. The timer at the top shows the next execution.</li>
+        <li>Select up to 10 numbers (1–80), set your wager in SOL, and buy the ticket before lock.</li>
+        <li>Matches pay per the tier table. Bigger matches → bigger multipliers.</li>
+        <li>Dynamic fee updates every 10 minutes and applies to ticket cost.</li>
+        <li>Everything here updates live in your browser with receipts and verification tools.</li>
+      </ol>
+    </div>
+  </section>
+
+  <!-- Verify -->
+  <section id="verify" class="max-w-7xl mx-auto px-4 pb-20">
+    <div class="p-5 rounded-2xl bg-white/5 border border-white/10">
+      <h3 class="text-xl font-bold mb-3">Verify</h3>
+      <p class="text-white/70">
+        Draws are deterministically generated client‑side from the Draw ID using a simple PRNG seed. Click a draw to view its seed, numbers, and recompute locally.
+      </p>
+      <div class="mt-4 flex gap-3 flex-wrap text-sm">
+        <button id="exportBtn" class="btn px-4 py-2 rounded-lg bg-white/10 border border-white/15">Export recent draws (JSON)</button>
+        <button id="importBtn" class="btn px-4 py-2 rounded-lg bg-white/10 border border-white/15">Import draws</button>
+        <input id="importFile" type="file" accept="application/json" class="hidden" />
+      </div>
+    </div>
+  </section>
+
+  <!-- Footer -->
+  <footer class="border-t border-white/5">
+    <div class="max-w-7xl mx-auto px-4 py-8 text-sm text-white/60 flex flex-wrap items-center gap-4 justify-between">
+      <div>© <span id="yr"></span> Pump Keno</div>
+      <div class="flex gap-4">
+        <a href="#support" class="link">Support</a>
+        <a href="#terms" class="link">Terms</a>
+        <a href="#verify" class="link">Provably Fair</a>
+        <a href="#play" class="link">Play</a>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Modals -->
+  <dialog id="walletModal" class="backdrop:bg-black/60 rounded-2xl p-0 w-[28rem]">
+    <div class="p-5 bg-[var(--pump-ink)] text-white rounded-2xl border border-white/10">
+      <div class="flex items-center justify-between mb-3">
+        <div class="font-bold">Select Wallet</div>
+        <button onclick="walletModal.close()" class="text-white/60 hover:text-white">✕</button>
+      </div>
+      <div class="space-y-2">
+        <button data-wallet="Phantom" class="wallet w-full text-left px-4 py-3 rounded-xl bg-white/5 border border-white/10 hover:border-[var(--pump-green)]">Phantom</button>
+        <button data-wallet="Backpack" class="wallet w-full text-left px-4 py-3 rounded-xl bg-white/5 border border-white/10 hover:border-[var(--pump-green)]">Backpack</button>
+        <button data-wallet="Solflare" class="wallet w-full text-left px-4 py-3 rounded-xl bg-white/5 border border-white/10 hover:border-[var(--pump-green)]">Solflare</button>
+      </div>
+      <button id="fakeConnect" class="btn mt-4 w-full py-3 rounded-xl bg-[var(--pump-green)] text-[var(--pump-ink)] font-bold">Connect</button>
+    </div>
+  </dialog>
+
+  <dialog id="receiptModal" class="backdrop:bg-black/60 rounded-2xl p-0 w-[32rem]">
+    <div class="p-5 bg-[var(--pump-ink)] text-white rounded-2xl border border-white/10">
+      <div class="flex items-center justify-between">
+        <div class="font-bold">Ticket Receipt</div>
+        <button onclick="receiptModal.close()" class="text-white/60 hover:text-white">✕</button>
+      </div>
+      <div id="receiptBody" class="mt-3 text-sm"></div>
+      <div class="mt-4 flex gap-2">
+        <button id="shareReceipt" class="btn px-4 py-2 rounded-lg bg-white/10 border border-white/15">Copy Ticket JSON</button>
+        <button id="repeatTicket" class="btn px-4 py-2 rounded-lg bg-[var(--pump-green)] text-[var(--pump-ink)]">Repeat Ticket</button>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog id="drawModal" class="backdrop:bg-black/60 rounded-2xl p-0 w-[32rem]">
+    <div class="p-5 bg-[var(--pump-ink)] text-white rounded-2xl border border-white/10">
+      <div class="flex items-center justify-between">
+        <div class="font-bold">Draw Details</div>
+        <button onclick="drawModal.close()" class="text-white/60 hover:text-white">✕</button>
+      </div>
+      <div id="drawBody" class="mt-3 text-sm"></div>
+      <div class="mt-4 flex gap-2">
+        <button id="recompute" class="btn px-4 py-2 rounded-lg bg-white/10 border border-white/15">Recompute</button>
+        <button id="copySeed" class="btn px-4 py-2 rounded-lg bg-white/10 border border-white/15">Copy Seed</button>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog id="settingsModal" class="backdrop:bg-black/60 rounded-2xl p-0 w-[28rem]">
+    <div class="p-5 bg-[var(--pump-ink)] text-white rounded-2xl border border-white/10">
+      <div class="flex items-center justify-between mb-3">
+        <div class="font-bold">Settings</div>
+        <button onclick="settingsModal.close()" class="text-white/60 hover:text-white">✕</button>
+      </div>
+      <div class="space-y-3 text-sm">
+        <label class="flex items-center justify-between"><span>Confetti on win</span><input id="cfgConfetti" type="checkbox" class="accent-[var(--pump-green)]"></label>
+        <label class="flex items-center justify-between"><span>Sounds</span><input id="cfgSound" type="checkbox" class="accent-[var(--pump-green)]"></label>
+      </div>
+      <div class="mt-4">
+        <button id="fakeDeposit" class="btn px-4 py-2 rounded-lg bg-[var(--pump-green)] text-[var(--pump-ink)]">Deposit 5 SOL</button>
+        <button id="fakeWithdraw" class="btn ml-2 px-4 py-2 rounded-lg bg-white/10 border border-white/15">Withdraw 2 SOL</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Toast -->
+  <div id="toast" class="fixed bottom-4 left-1/2 -translate-x-1/2 hidden px-4 py-2 rounded-xl bg-[var(--pump-green)] text-[var(--pump-ink)] font-semibold shadow-pump"></div>
+
+  <script>
+    /* ---------- Utilities ---------- */
+    const $ = (q)=>document.querySelector(q);
+    const $$ = (q)=>document.querySelectorAll(q);
+    const showToast=(msg)=>{ const t=$("#toast"); t.textContent=msg; t.classList.remove("hidden"); setTimeout(()=>t.classList.add("hidden"), 1600); }
+    const rnd = (min,max)=> Math.floor(Math.random()*(max-min+1))+min;
+    const clamp=(n,min,max)=>Math.max(min,Math.min(max,n));
+    const fmtSOL = (n)=> (n||0).toFixed(3)+" SOL";
+
+    /* ---------- App State ---------- */
+    const SLOT = 10 * 60 * 1000; // 10m
+    const drawIndex = ()=> Math.floor(Date.now()/SLOT);
+    const nextDrawMs = ()=> (Math.floor(Date.now()/SLOT)+1)*SLOT;
+    const ticketsKey="pkeno_tickets_v2";
+    const drawsKey="pkeno_draws_v2";
+    const cfgKey="pkeno_cfg_v1";
+    const balKey="pkeno_balance_v1";
+    const walletKey="pkeno_wallet_v1";
+    const feeHistory = [];
+
+    function load(key, def){ try{ return JSON.parse(localStorage.getItem(key)) ?? def; }catch{ return def; } }
+    function save(key, val){ localStorage.setItem(key, JSON.stringify(val)); }
+
+    /* ---------- Balance / Wallet ---------- */
+    function short(addr){ return addr.slice(0,4)+"…"+addr.slice(-4); }
+    function ensureWallet(){
+      let w = load(walletKey, null);
+      if(!w){ w = "SoL"+Math.random().toString(36).slice(2,10).toUpperCase()+""+rnd(1000,9999); save(walletKey,w); }
+      return w;
+    }
+    function getBalance(){ return load(balKey, 10); } // simulated
+    function setBalance(v){ save(balKey, Math.max(0, v)); renderBalance(); }
+    function renderBalance(){
+      $("#balanceBox").innerHTML = "Balance: <b>"+fmtSOL(getBalance())+"</b> • <span class='text-white/60'>"+short(ensureWallet())+"</span>";
+    }
+
+    /* ---------- Countdown & Fee ---------- */
+    function seededRand(i){ let x = (i*2654435761)>>>0; x ^= x << 13; x ^= x >>> 17; x ^= x << 5; return (x>>>0)/4294967295; }
+    function currentFee(){
+      const i = drawIndex();
+      const base = 0.5, spread = 7.5;
+      const r = seededRand(i)*0.6 + seededRand(i-1)*0.3 + seededRand(i-2)*0.1;
+      return base + spread*r;
+    }
+    function updateCountdown(){
+      const now = Date.now();
+      const remain = nextDrawMs()-now;
+      const mm = String(Math.floor(remain/60000)).padStart(2,'0');
+      const ss = String(Math.floor((remain%60000)/1000)).padStart(2,'0');
+      $("#countdown").textContent = `${mm}:${ss}`;
+      $("#drawId").textContent = drawIndex();
+      const fee = currentFee();
+      $("#feeNow").textContent = `${fee.toFixed(2)}%`;
+      $("#feeLabel").textContent = `${fee.toFixed(2)}%`;
+      updateFeeEstimate();
+      pushFeeHistory(fee);
+      drawFeeChart();
+
+      if(remain<=1000){ runDraw(drawIndex()); seedRecentIfNeeded(); }
+      requestAnimationFrame(updateCountdown);
+    }
+    function pushFeeHistory(f){ feeHistory.push(f); if(feeHistory.length>60) feeHistory.shift(); }
+    function drawFeeChart(){
+      const c = $("#feeChart"); if(!c) return;
+      const w = c.width = c.clientWidth; const h = c.height = 32;
+      const ctx = c.getContext("2d");
+      ctx.clearRect(0,0,w,h);
+      ctx.strokeStyle = getComputedStyle(document.documentElement).getPropertyValue('--pump-mint') || '#C8FFE6';
+      ctx.lineWidth = 2;
+      const arr = feeHistory; if(!arr.length) return;
+      const min = Math.min(...arr), max = Math.max(...arr);
+      const step = w/Math.max(1,arr.length-1);
+      ctx.beginPath();
+      arr.forEach((v,i)=>{
+        const x = i*step;
+        const y = h - ((v-min)/(max-min||1))*h;
+        if(i===0) ctx.moveTo(x,y); else ctx.lineTo(x,y);
+      });
+      ctx.stroke();
+    }
+
+    /* ---------- Keno Board ---------- */
+    const maxPicks = 10;
+    const picks = new Set();
+    const boardEl = $("#board");
+    for(let n=1;n<=80;n++){
+      const btn = document.createElement("button");
+      btn.className="number btn text-sm md:text-base border border-white/10 bg-white/5 rounded-xl py-2 md:py-3 font-semibold hover:bg-white/10 transition";
+      btn.textContent=n;
+      btn.title="Pick "+n;
+      btn.onclick=()=>{
+        if(picks.has(n)){picks.delete(n); btn.classList.remove("selected")}
+        else{
+          if(picks.size>=maxPicks){showToast("Max 10 numbers"); return;}
+          picks.add(n); btn.classList.add("selected");
+        }
+        $("#selectedCount").textContent=picks.size;
+        renderPayout();
+      };
+      boardEl.appendChild(btn);
+    }
+    const quickPick=(arr)=>{ $("#clear").click(); arr.slice(0,maxPicks).forEach(n=>{ picks.add(n); boardEl.children[n-1].classList.add("selected"); }); $("#selectedCount").textContent=picks.size; renderPayout(); };
+    $("#random5").onclick=()=>{ const nums=[...Array(80).keys()].map(x=>x+1).sort(()=>Math.random()-0.5); quickPick(nums.slice(0,5)); };
+    $("#random10").onclick=()=>{ const nums=[...Array(80).keys()].map(x=>x+1).sort(()=>Math.random()-0.5); quickPick(nums.slice(0,10)); };
+    $("#clear").onclick=()=>{ picks.clear(); $$(".number").forEach(b=>b.classList.remove("selected")); $("#selectedCount").textContent=0; renderPayout(); };
+    $("#patternCorners").onclick=()=> quickPick([1,10,71,80,2,20,60,40,7,77]);
+    $("#patternSevens").onclick=()=> quickPick([7,17,27,37,47,57,67,77,28,49]);
+    $("#qaLucky").onclick=()=>$("#random10").click();
+    $("#qaRepeater").onclick=()=>repeatLastTicket();
+    $("#qaOdds").onclick=()=>openOdds();
+    $("#qaSettings").onclick=()=>settingsModal.showModal();
+
+    /* ---------- Payout table ---------- */
+    const PAY = {
+      1: [0, 2.5],
+      2: [0, 1, 6],
+      3: [0, 0.5, 3, 25],
+      4: [0, 0.5, 2, 12, 65],
+      5: [0, 0, 1, 5, 30, 150],
+      6: [0, 0, 1, 3, 20, 80, 300],
+      7: [0, 0, 0.5, 2, 12, 50, 150, 500],
+      8: [0, 0, 0.5, 2, 10, 30, 120, 400, 1000],
+      9: [0, 0, 0.5, 2, 8, 25, 80, 250, 800, 2000],
+      10:[0, 0, 0.5, 2, 6, 20, 60, 200, 600, 1500, 4000],
+    };
+    function renderPayout(){
+      const k=picks.size||1;
+      const table=PAY[Math.min(10,k)];
+      const wager=parseFloat($("#wager").value)||0;
+      const fee = currentFee()/100;
+      const net = Math.max(0, wager - wager*fee);
+      let html = `<div class="text-white/60 mb-1">Wager: <span class="text-white font-semibold">${wager.toFixed(2)} SOL</span> • After fee: <span class="text-[var(--pump-green)] font-semibold">${net.toFixed(2)} SOL</span></div>`;
+      html += `<div class="grid grid-cols-6 gap-2 text-xs">`;
+      html += `<div class="col-span-2 text-white/60">Matches</div><div class="text-white/60">x</div><div class="col-span-3 text-right text-white/60">Payout (SOL)</div>`;
+      table.forEach((mult,i)=>{
+        if(i===0) return;
+        const out = (net*mult).toFixed(2);
+        html += `<div class="col-span-2"> ${i} / ${k} </div><div> ${mult}x </div><div class="col-span-3 text-right">${out}</div>`;
+      });
+      html += `</div>`;
+      $("#payoutBox").innerHTML=html;
+    }
+    $("#wager").addEventListener("input", ()=>{updateFeeEstimate(); renderPayout();});
+    $("#maxBtn").onclick=()=>{ $("#wager").value = "5.00"; updateFeeEstimate(); renderPayout(); };
+
+    function updateFeeEstimate(){
+      const w=parseFloat($("#wager").value)||0;
+      const f=currentFee()/100;
+      $("#feeValue").textContent=(w*f).toFixed(4)+" SOL";
+    }
+
+    /* ---------- Draw Engine ---------- */
+    function getTickets(){ return load(ticketsKey,[]); }
+    function setTickets(t){ save(ticketsKey,t); renderTickets(); }
+    function getDraws(){ return load(drawsKey,[]); }
+    function setDraws(d){ save(drawsKey,d); renderRecent(); }
+    function drawNumbersFromIndex(i){
+      let rng = i*1103515245 + 12345;
+      const rand=()=> (rng = (rng*1664525 + 1013904223)>>>0) / 4294967296;
+      const bag=new Set();
+      while(bag.size<20){ bag.add(Math.floor(rand()*80)+1); }
+      return [...bag].sort((a,b)=>a-b);
+    }
+    function runDraw(id){
+      const draws=getDraws();
+      if(draws.find(d=>d.id===id)) return;
+      const nums=drawNumbersFromIndex(id);
+      const rec={id, stamp:Date.now(), nums, seed:id*1103515245+12345};
+      draws.push(rec);
+      setDraws(draws.slice(-60));
+      settleTicketsFor(id, nums);
+      renderLeaderboard();
+      if(load(cfgKey,{sound:false}).sound) try{ new Audio('data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAESsAACJWAAACABYAAAABAAACAAAAAAAAAAAAAAAAAAAA').play(); }catch{}
+    }
+    function seedRecentIfNeeded(){
+      const now = drawIndex();
+      const have = new Set(getDraws().map(d=>d.id));
+      for(let i=now-6;i<=now;i++){ if(!have.has(i)) runDraw(i); }
+    }
+
+    /* ---------- Tickets ---------- */
+    function renderTickets(filter="all"){
+      const t=getTickets().slice(-100).reverse();
+      const box=$("#myTickets"); box.innerHTML="";
+      const list = t.filter(tk=> filter==="all" ? true : filter==="won" ? (tk.result && tk.result.payout>0) : !tk.result );
+      if(!list.length){ box.innerHTML='<div class="text-white/50">No tickets.</div>'; return;}
+      for(const tk of list){
+        const el=document.createElement("div");
+        el.className="p-3 rounded-xl bg-white/5 border border-white/10";
+        const status = tk.result ? (tk.result.payout>0?"Won":"Settled") : "Pending";
+        el.innerHTML=`
+          <div class="flex items-center justify-between">
+            <div class="text-sm text-white/60">Draw ${tk.drawId} • <span class="${status==='Won'?'text-[var(--pump-green)]':'text-white/60'}">${status}</span></div>
+            <div class="text-sm">${tk.wager.toFixed(2)} SOL</div>
+          </div>
+          <div class="mt-1 text-[var(--pump-mint)] text-sm">${tk.nums.join(", ")}</div>
+          ${tk.result? `<div class="mt-1 text-sm">Hits: <b>${tk.result.hits}</b> • Payout: <b class="text-[var(--pump-green)]">${tk.result.payout.toFixed(3)} SOL</b></div>`:""}
+          <div class="mt-2 flex gap-2 text-xs">
+            <button class="btn px-3 py-1 rounded-lg bg-white/10 border border-white/15" data-act="repeat" data-id="${tk.id||''}" data-draw="${tk.drawId}">Repeat</button>
+            <button class="btn px-3 py-1 rounded-lg bg-white/10 border border-white/15" data-act="view" data-draw="${tk.drawId}">View Draw</button>
+            ${tk.result && tk.result.payout>0 ? `<button class="btn px-3 py-1 rounded-lg bg-[var(--pump-green)] text-[var(--pump-ink)]" data-act="claim" data-amt="${tk.result.payout}">Claim</button>`:""}
+          </div>
+        `;
+        el.addEventListener("click",(e)=>{
+          const a=e.target.getAttribute("data-act");
+          if(a==="repeat"){ repeatTicket(tk); }
+          if(a==="view"){ openDraw(tk.drawId); }
+          if(a==="claim"){ claimPayout(parseFloat(e.target.getAttribute("data-amt"))); }
+        });
+        box.appendChild(el);
+      }
+    }
+    function repeatTicket(tk){
+      picks.clear(); $$(".number").forEach(b=>b.classList.remove("selected"));
+      tk.nums.forEach(n=>{ picks.add(n); boardEl.children[n-1].classList.add("selected"); });
+      $("#selectedCount").textContent=picks.size;
+      $("#wager").value = tk.wager.toFixed(2);
+      renderPayout();
+      showToast("Numbers loaded");
+      window.scrollTo({top: $("#play").offsetTop-20, behavior:"smooth"});
+    }
+    function repeatLastTicket(){
+      const t=getTickets(); if(!t.length){ showToast("No previous ticket"); return; }
+      repeatTicket(t[t.length-1]);
+    }
+
+    $("#filterAll").onclick=()=>renderTickets("all");
+    $("#filterWon").onclick=()=>renderTickets("won");
+    $("#filterPending").onclick=()=>renderTickets("pending");
+
+    $("#buyBtn").onclick=()=>{
+      if(picks.size===0){showToast("Pick at least 1 number"); return;}
+      const lockWindow = 30*1000;
+      if(nextDrawMs()-Date.now() <= lockWindow){ showToast("Draw locking — wait for next"); return; }
+      const wager=parseFloat($("#wager").value)||0;
+      if(getBalance() < wager){ showToast("Insufficient balance"); return; }
+      const tk={
+        id: Math.random().toString(36).slice(2),
+        wallet: ensureWallet(),
+        drawId: drawIndex(),
+        created: Date.now(),
+        wager,
+        fee: currentFee(),
+        nums: [...picks].sort((a,b)=>a-b)
+      };
+      const t=getTickets(); t.push(tk); setTickets(t);
+      setBalance(getBalance()-wager);
+      showReceipt(tk);
+      showToast("Ticket submitted");
+    };
+
+    function showReceipt(tk){
+      const net = tk.wager * (1 - tk.fee/100);
+      $("#receiptBody").innerHTML = `
+        <div class="grid grid-cols-2 gap-2">
+          <div class="text-white/60">Wallet</div><div>${short(tk.wallet)}</div>
+          <div class="text-white/60">Draw</div><div>${tk.drawId}</div>
+          <div class="text-white/60">Wager</div><div>${tk.wager.toFixed(3)} SOL</div>
+          <div class="text-white/60">Fee</div><div>${tk.fee.toFixed(2)}% • <span class="text-white/70">${(tk.wager - net).toFixed(3)} SOL</span></div>
+          <div class="text-white/60">Numbers</div><div>${tk.nums.join(", ")}</div>
+        </div>`;
+      $("#shareReceipt").onclick=()=>{ navigator.clipboard.writeText(JSON.stringify(tk,null,2)); showToast("Ticket JSON copied"); };
+      $("#repeatTicket").onclick=()=>repeatTicket(tk);
+      receiptModal.showModal();
+    }
+
+    function claimPayout(amt){
+      setBalance(getBalance()+amt);
+      if(load(cfgKey,{confetti:true}).confetti) confetti();
+      showToast("Claimed "+fmtSOL(amt));
+    }
+
+    /* ---------- Leaderboard ---------- */
+    function renderLeaderboard(){
+      const lb=$("#lb"); lb.innerHTML="";
+      const t=getTickets().filter(t=>t.result);
+      const byWallet={};
+      for(const tk of t){
+        const w = tk.wallet||"You";
+        byWallet[w] ??= {wallet:w, won:0, plays:0};
+        byWallet[w].plays++;
+        byWallet[w].won += tk.result.payout;
+      }
+      const rows = Object.values(byWallet).sort((a,b)=>b.won-a.won).slice(0,9);
+      if(!rows.length){ lb.innerHTML='<div class="text-white/50">Play to populate leaderboard.</div>'; return; }
+      rows.forEach((r,i)=>{
+        const card=document.createElement("div");
+        card.className="p-4 rounded-xl bg-white/5 border border-white/10 cursor-pointer hover:border-[var(--pump-green)]";
+        card.innerHTML=`
+          <div class="text-sm text-white/60">#${i+1}</div>
+          <div class="text-lg font-bold">${short(r.wallet)}</div>
+          <div class="text-white/70 text-sm">${r.plays} plays</div>
+          <div class="mt-1 font-extrabold text-[var(--pump-green)]">${r.won.toFixed(3)} SOL</div>
+        `;
+        card.onclick=()=>showToast("Profile: "+short(r.wallet));
+        lb.appendChild(card);
+      });
+    }
+
+    /* ---------- Recent Draws ---------- */
+    function renderRecent(){
+      const box=$("#recentDraws"); box.innerHTML="";
+      const list=getDraws().slice(-14).reverse();
+      for(const d of list){
+        const el=document.createElement("button");
+        el.className="w-full text-left p-3 rounded-xl bg-white/5 border border-white/10 hover:border-[var(--pump-green)]";
+        el.innerHTML=`
+          <div class="flex items-center justify-between mb-1">
+            <div class="text-sm text-white/60">Draw ${d.id}</div>
+            <div class="text-xs text-white/50">${new Date(d.stamp).toLocaleTimeString()}</div>
+          </div>
+          <div class="text-[var(--pump-mint)] text-sm">${d.nums.join(", ")}</div>
+        `;
+        el.onclick=()=>openDraw(d.id);
+        box.appendChild(el);
+      }
+    }
+    $("#refreshDraws").onclick=()=>{ seedRecentIfNeeded(); renderRecent(); showToast("Draws refreshed"); };
+
+    function openDraw(id){
+      const d=getDraws().find(x=>x.id===id);
+      if(!d) return;
+      $("#drawBody").innerHTML = `
+        <div class="grid grid-cols-2 gap-2 text-sm">
+          <div class="text-white/60">Draw ID</div><div>${d.id}</div>
+          <div class="text-white/60">Timestamp</div><div>${new Date(d.stamp).toLocaleString()}</div>
+          <div class="text-white/60">Seed</div><div id="seedText">${d.seed}</div>
+          <div class="text-white/60">Numbers</div><div>${d.nums.join(", ")}</div>
+        </div>`;
+      $("#recompute").onclick=()=>{ const nums=drawNumbersFromIndex(d.id); showToast("Recomputed"); $("#drawBody").querySelectorAll('div')[7].innerText = nums.join(", "); };
+      $("#copySeed").onclick=()=>{ navigator.clipboard.writeText(String(d.seed)); showToast("Seed copied"); };
+      drawModal.showModal();
+    }
+
+    /* ---------- Settlement ---------- */
+    const PAY_REF = PAY;
+    function settleTicketsFor(id, nums){
+      const set=new Set(nums);
+      const t=getTickets();
+      let changed=false, winAmt=0;
+      for(const tk of t){
+        if(tk.drawId===id && !tk.result){
+          const hits = tk.nums.filter(n=>set.has(n)).length;
+          const table = PAY_REF[Math.min(10, tk.nums.length)];
+          const mult = table[hits]||0;
+          const net = tk.wager * (1 - tk.fee/100);
+          const payout = net * mult;
+          tk.result = {hits, payout};
+          if(payout>0) winAmt+=payout;
+          changed=true;
+        }
+      }
+      if(changed){ setTickets(t); if(winAmt>0){ if(load(cfgKey,{confetti:true}).confetti) confetti(); setBalance(getBalance()+winAmt); showToast("Winnings "+fmtSOL(winAmt)); } }
+    }
+
+    /* ---------- Export / Import ---------- */
+    $("#exportBtn").onclick=()=>{
+      const data = JSON.stringify(getDraws(), null, 2);
+      const blob = new Blob([data], {type:"application/json"});
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href=url; a.download="pump-keno-draws.json"; a.click();
+      URL.revokeObjectURL(url);
+    };
+    $("#importBtn").onclick=()=>$("#importFile").click();
+    $("#importFile").addEventListener("change",(e)=>{
+      const f=e.target.files[0]; if(!f) return;
+      const reader=new FileReader();
+      reader.onload=()=>{ try{ const d=JSON.parse(reader.result); setDraws(Array.isArray(d)?d:[]); showToast("Imported"); }catch{ showToast("Invalid file"); } };
+      reader.readAsText(f);
+    });
+
+    /* ---------- Wallet modal ---------- */
+    const walletModal=$("#walletModal");
+    $("#connectBtn").onclick=()=>walletModal.showModal();
+    $$(".wallet").forEach(b=>b.onclick=(e)=>{ save(walletKey, ensureWallet()); showToast(e.target.dataset.wallet+" selected"); });
+    $("#fakeConnect").onclick=()=>{ walletModal.close(); renderBalance(); showToast("Connected"); };
+
+    /* ---------- Settings ---------- */
+    const settingsModal=$("#settingsModal");
+    function loadCfg(){ return load(cfgKey,{confetti:true, sound:false}); }
+    function saveCfg(c){ save(cfgKey,c); }
+    $("#cfgConfetti").checked = loadCfg().confetti;
+    $("#cfgSound").checked = loadCfg().sound;
+    $("#cfgConfetti").addEventListener("change", (e)=>{ const c=loadCfg(); c.confetti=e.target.checked; saveCfg(c); });
+    $("#cfgSound").addEventListener("change", (e)=>{ const c=loadCfg(); c.sound=e.target.checked; saveCfg(c); });
+    $("#fakeDeposit").onclick=()=>{ setBalance(getBalance()+5); showToast("Deposited 5 SOL"); };
+    $("#fakeWithdraw").onclick=()=>{ setBalance(getBalance()-2); showToast("Withdrew 2 SOL"); };
+
+    /* ---------- Helpers ---------- */
+    function confetti(){
+      const n=80, body=document.body;
+      for(let i=0;i<n;i++){
+        const s=document.createElement('div');
+        s.style.position='fixed'; s.style.left=rnd(0,100)+'vw'; s.style.top='-10px';
+        s.style.width='6px'; s.style.height='10px'; s.style.background= i%3? 'white': 'var(--pump-green)';
+        s.style.opacity='.9'; s.style.transform=`rotate(${rnd(0,360)}deg)`;
+        s.style.transition='transform 1.5s linear, top 1.5s linear, opacity 1.5s';
+        body.appendChild(s);
+        setTimeout(()=>{ s.style.top='110vh'; s.style.transform += ` translateY(100vh)`; s.style.opacity='0'; }, 10);
+        setTimeout(()=>body.removeChild(s), 1600);
+      }
+    }
+    function openOdds(){
+      alert("Odds preview:\nPick more numbers → harder to hit big tiers but larger top multiplier. See payout panel for multipliers.");
+    }
+    $("#copyDrawId").onclick=()=>{ navigator.clipboard.writeText(String(drawIndex())); showToast("Draw ID copied"); }
+
+    /* ---------- Init ---------- */
+    document.getElementById('yr').textContent = new Date().getFullYear();
+    renderBalance();
+    (function initFee(){ pushFeeHistory(currentFee()); drawFeeChart(); })();
+    seedRecentIfNeeded(); renderRecent(); renderTickets(); renderLeaderboard(); renderPayout(); updateCountdown();
+  </script>
+</body>
+</html>
